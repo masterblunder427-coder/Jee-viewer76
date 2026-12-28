@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JEE Paper Viewer</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0f6b5c">
+<style>
+:root{--bg:#f3f1ec;--surf:#fff;--ink:#1d2a2f;--mute:#66757b;--line:#d9d5cb;--acc:#0f6b5c;--accink:#fff;--phy:#2f5fd0;--che:#c0562b;--mat:#7a3fb0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14191b;--surf:#1d2427;--ink:#e8eeee;--mute:#93a2a6;--line:#2f3a3e;--acc:#3fbfa6;--accink:#06201b;--phy:#7da2ff;--che:#ff9a70;--mat:#c79bff}}
+:root[data-theme="dark"]{--bg:#14191b;--surf:#1d2427;--ink:#e8eeee;--mute:#93a2a6;--line:#2f3a3e;--acc:#3fbfa6;--accink:#06201b;--phy:#7da2ff;--che:#ff9a70;--mat:#c79bff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--surf);border-bottom:1px solid var(--line)}
+.tabs{display:flex;flex:1;background:var(--bg);border-radius:10px;padding:3px;gap:3px}
+.tab{flex:1;border:0;background:none;color:var(--mute);padding:9px 6px;border-radius:8px;font:inherit;font-weight:600;cursor:pointer}
+.tab.on{background:var(--acc);color:var(--accink)}
+.ib{border:1px solid var(--line);background:var(--surf);color:var(--ink);border-radius:10px;padding:9px 12px;font:inherit;font-weight:600;cursor:pointer}
+.sub{font-size:12.5px;color:var(--mute);padding:5px 12px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--surf)}
+main{flex:1;position:relative;min-height:0}
+.view{position:absolute;inset:0;overflow:auto;padding:10px;display:none;-webkit-overflow-scrolling:touch}
+.view.on{display:block}
+.drop{max-width:420px;margin:12vh auto 0;text-align:center;border:2px dashed var(--line);border-radius:16px;padding:34px 20px;background:var(--surf)}
+.drop h2{margin:0 0 6px;font-size:19px}
+.drop p{margin:0 0 16px;color:var(--mute)}
+.btn{display:inline-block;background:var(--acc);color:var(--accink);border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer}
+.pages canvas{display:block;margin:0 auto 10px;max-width:100%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.msg{text-align:center;color:var(--mute);padding:14px}
+#fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:50%;border:0;background:var(--acc);color:var(--accink);font-size:26px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:5;touch-action:none}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet.on{display:flex}
+.panel{background:var(--surf);width:100%;max-width:520px;max-height:88%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.panel h3{margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.x{border:0;background:none;color:var(--mute);font-size:24px;cursor:pointer}
+.subj{display:flex;gap:6px;margin-bottom:12px}
+.subj button{flex:1;padding:9px 4px;border-radius:9px;border:1.5px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.subj button.on{color:#fff;border-color:transparent}
+.subj [data-s=Physics].on{background:var(--phy)}.subj [data-s=Chemistry].on{background:var(--che)}.subj [data-s=Maths].on{background:var(--mat)}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input[type=text],input[type=number]{width:100%;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.paper{font-size:13px;color:var(--mute);margin-top:10px}
+.group{margin-bottom:18px}
+.group h4{margin:0 0 6px;font-size:16px;padding-left:9px;border-left:4px solid var(--c)}
+.group ul{margin:0;padding-left:22px}
+.group li{margin:6px 0}
+.group li small{color:var(--mute);display:block}
+.del{border:0;background:none;color:var(--mute);cursor:pointer;margin-left:6px;font-size:15px}
+.empty{color:var(--mute);font-size:14px;margin:0}
+.frow{display:flex;align-items:center;gap:4px}.frow .paperrow{flex:1;margin-bottom:6px}
+body.fs header,body.fs .sub{display:none}
+#fsbar{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;gap:6px;z-index:6}
+body.fs #fsbar{display:flex}
+#fsbar button{border:0;border-radius:18px;padding:8px 13px;background:rgba(20,25,27,.78);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.bk{border-top:1px solid var(--line);margin-top:8px;padding-top:12px}.bk textarea{width:100%;height:70px;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:12px monospace}.bk .row{display:flex;gap:8px;margin:8px 0}.bk .row button{flex:1}.bk p{margin:0;font-size:13px;color:var(--mute)}
+.paperrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;padding:14px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.paperrow small{color:var(--mute);font-weight:400;white-space:nowrap}
+.back{border:0;background:none;color:var(--acc);font:inherit;font-weight:600;padding:0 0 10px;cursor:pointer}
+.ptitle{margin:0 0 14px;font-size:16px;word-break:break-word}
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs">
+    <button class="tab on" data-v="q">Questions</button>
+    <button class="tab" data-v="s">Solutions</button>
+  </div>
+  <button class="ib" id="fsBtn" title="Full screen">⛶</button>
+  <button class="ib" id="filesBtn">Files</button>
+  <button class="ib" id="menuBtn">Menu</button>
+</header>
+<div class="sub" id="sub">No PDF loaded</div>
+<main>
+  <section class="view on" id="v-q"></section>
+  <section class="view" id="v-s"></section>
+</main>
+<button id="fab" title="Add note">✎</button>
+<div id="fsbar"><button id="fsSwap">Q ⇄ S</button><button id="fsExit">Exit full screen</button></div>
+<input type="file" id="file" accept="application/pdf" hidden>
+
+<div class="sheet" id="addSheet"><div class="panel">
+  <h3>Note a question <button class="x" data-close>×</button></h3>
+  <div class="subj" id="subj">
+    <button data-s="Physics" class="on">Physics</button><button data-s="Chemistry">Chemistry</button><button data-s="Maths">Maths</button>
+  </div>
+  <label for="qn">Question number</label><input type="number" id="qn" inputmode="numeric" min="1">
+  <label for="ch">Chapter</label><input type="text" id="ch" placeholder="e.g. Rotational Motion">
+  <div class="paper" id="paperName"></div>
+  <p style="margin:14px 0 0"><button class="btn" id="save" style="width:100%">Save note</button></p>
+</div></div>
+
+<div class="sheet" id="filesSheet"><div class="panel">
+  <h3>Saved PDFs <button class="x" data-close>×</button></h3>
+  <div id="flist"></div>
+</div></div>
+
+<div class="sheet" id="menuSheet"><div class="panel">
+  <h3>My notes <button class="x" data-close>×</button></h3>
+  <div id="list"></div>
+  <div class="bk"><p>Notes are saved per browser. To move them to another browser or shortcut: tap Get backup code, copy it, then paste it there and tap Restore.</p>
+    <textarea id="bk" placeholder="Backup code"></textarea>
+    <div class="row"><button class="ib" id="bkShow">Get backup code</button><button class="ib" id="bkLoad">Restore</button></div>
+    <p id="bkMsg"></p></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+(function(){
+  var SUBJ=["Physics","Chemistry","Maths"], COL={Physics:"var(--phy)",Chemistry:"var(--che)",Maths:"var(--mat)"};
+  var KEY="jee-viewer-notes-v1", notes=[], names={q:"",s:""}, cur="q", subj="Physics";
+  var $=function(i){return document.getElementById(i)};
+  var views={q:$("v-q"),s:$("v-s")}, loadToken={q:0,s:0};
+
+  try{var raw=localStorage.getItem(KEY);if(raw)notes=JSON.parse(raw)||[]}catch(e){}
+  function persist(){try{localStorage.setItem(KEY,JSON.stringify(notes))}catch(e){}}
+
+  if(window.pdfjsLib&&!window.pdfjsLib.GlobalWorkerOptions.workerSrc){
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc="pdf.worker.min.js";
+  }
+
+  function empty(k){
+    var label=k==="q"?"question paper":"solution";
+    views[k].innerHTML='<div class="drop"><h2>Add the '+label+' PDF</h2><p>Your file stays on this device.</p><button class="btn" data-pick="'+k+'">Choose PDF</button></div>';
+  }
+  empty("q");empty("s");
+
+  function updateSub(){
+    var n=names[cur];
+    $("sub").textContent=n?(cur==="q"?"Questions: ":"Solutions: ")+n:"No PDF loaded";
+  }
+  function show(k){
+    cur=k;
+    document.querySelectorAll(".tab").forEach(function(t){t.classList.toggle("on",t.dataset.v===k)});
+    views.q.classList.toggle("on",k==="q");views.s.classList.toggle("on",k==="s");
+    updateSub();
+  }
+  document.querySelectorAll(".tab").forEach(function(t){
+    t.onclick=function(){
+      // tapping the active tab of a loaded PDF offers to replace; otherwise switch
+      if(t.dataset.v===cur){openFiles();return}
+      show(t.dataset.v);
+    };
+  });
+  document.addEventListener("click",function(e){
+    var p=e.target.closest("[data-pick]");
+    if(p){$("file").dataset.k=p.dataset.pick;$("file").click()}
+    if(e.target.closest("[data-close]")||e.target.classList.contains("sheet")){
+      document.querySelectorAll(".sheet").forEach(function(s){s.classList.remove("on")});
+    }
+  });
+
+  $("file").onchange=function(){
+    var f=this.files[0],k=this.dataset.k||cur;this.value="";
+    if(!f)return;
+    load(k,f);
+  };
+
+  var dbp=null;
+  function idb(){if(dbp)return dbp;dbp=new Promise(function(res,rej){try{var r=indexedDB.open("jee-viewer",1);r.onupgradeneeded=function(){r.result.createObjectStore("pdf")};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}catch(e){rej(e)}});return dbp}
+  function idbOp(mode,fn){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction("pdf",mode),rq=fn(t.objectStore("pdf"));t.oncomplete=function(){res(rq&&rq.result)};t.onerror=function(){rej(t.error)}})}).catch(function(){return null})}
+  function idbSet(k,v){return idbOp("readwrite",function(s){return s.put(v,k)})}
+  function idbGet(k){return idbOp("readonly",function(s){return s.get(k)})}
+  function idbDel(k){return idbOp("readwrite",function(s){return s.delete(k)})}
+  function load(k,file){
+    var nm=file.name.replace(/\.pdf$/i,"");
+    names[k]=nm;
+    file.arrayBuffer().then(function(buf){
+      idbSet(k+"|"+nm,{name:nm,buf:buf.slice(0)});
+      idbSet("cur|"+k,nm);
+      $("filesSheet").classList.remove("on");
+      render(k,buf,file.name);
+    });
+  }
+  function render(k,buf,label){
+    var tok=++loadToken[k], box=views[k];
+    box.innerHTML='<div class="msg">Loading '+esc(label)+'…</div>';
+    show(k);
+    Promise.resolve().then(function(){
+      return pdfjsLib.getDocument({data:buf}).promise;
+    }).then(function(pdf){
+      if(tok!==loadToken[k])return;
+      box.innerHTML='<div class="pages"></div>';
+      var wrap=box.firstChild, width=Math.min((box.clientWidth||innerWidth)-20,1000), dpr=window.devicePixelRatio||1;
+      var chain=Promise.resolve();
+      for(var i=1;i<=pdf.numPages;i++){(function(n){
+        chain=chain.then(function(){
+          if(tok!==loadToken[k])return;
+          return pdf.getPage(n).then(function(pg){
+            var base=pg.getViewport({scale:1}), sc=width/base.width, vp=pg.getViewport({scale:sc*dpr});
+            var c=document.createElement("canvas");
+            c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/dpr)+"px";
+            wrap.appendChild(c);
+            return pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+          });
+        });
+      })(i)}
+    }).catch(function(err){
+      box.innerHTML='<div class="msg">Could not open this PDF. Check that it is a valid, unlocked PDF and try again.</div>';
+      idbDel(k+"|"+names[k]);idbDel("cur|"+k);names[k]="";empty2(k);
+    });
+    updateSub();
+  }
+  function empty2(k){setTimeout(function(){empty(k);updateSub()},2500)}
+  var rs=["s","q"].map(function(k){
+    return idbGet(k).then(function(old){
+      if(old&&old.buf)return idbSet(k+"|"+old.name,old).then(function(){return idbSet("cur|"+k,old.name)}).then(function(){return idbDel(k)});
+    }).then(function(){return idbGet("cur|"+k)}).then(function(n){
+      return n?idbGet(k+"|"+n):null;
+    }).then(function(rec){
+      if(rec&&rec.buf){names[k]=rec.name;render(k,rec.buf.slice(0),rec.name)}
+    });
+  });
+  Promise.all(rs).then(function(){show("q")});
+
+  function openFiles(){renderFiles();$("filesSheet").classList.add("on")}
+  function renderFiles(){
+    idbOp("readonly",function(s){return s.getAllKeys()}).then(function(keys){
+      keys=keys||[];var h="";
+      [["q","Questions"],["s","Solutions"]].forEach(function(p){
+        var k=p[0],list=keys.filter(function(x){return typeof x==="string"&&x.indexOf(k+"|")===0}).map(function(x){return x.slice(2)}).sort();
+        h+='<div class="group" style="--c:var(--acc)"><h4>'+p[1]+'</h4>';
+        if(!list.length)h+='<p class="empty">None uploaded yet.</p>';
+        list.forEach(function(n){
+          h+='<div class="frow"><button class="paperrow" data-open="'+k+'" data-name="'+esc(n)+'"><span>'+esc(n)+'</span><small>'+(names[k]===n?'Open now':'Open')+'</small></button><button class="del" data-rm="'+k+'" data-name="'+esc(n)+'" title="Delete">✕</button></div>';
+        });
+        h+='<button class="btn" data-pick="'+k+'" style="margin-top:6px">+ Upload new PDF</button></div>';
+      });
+      $("flist").innerHTML=h;
+    });
+  }
+  function setFS(on){
+    document.body.classList.toggle("fs",on);
+    try{
+      if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){});
+      else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(function(){});
+    }catch(e){}
+  }
+  $("fsBtn").onclick=function(){setFS(true)};
+  $("fsExit").onclick=function(){setFS(false)};
+  $("fsSwap").onclick=function(){show(cur==="q"?"s":"q")};
+  document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement)document.body.classList.remove("fs")});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")document.body.classList.remove("fs")});
+  $("filesBtn").onclick=openFiles;
+  $("flist").onclick=function(e){
+    var o=e.target.closest("[data-open]"),r=e.target.closest("[data-rm]");
+    if(o){
+      var k=o.dataset.open,n=o.dataset.name;
+      idbGet(k+"|"+n).then(function(rec){
+        if(!rec)return;
+        names[k]=rec.name;idbSet("cur|"+k,rec.name);
+        $("filesSheet").classList.remove("on");
+        render(k,rec.buf.slice(0),rec.name);
+      });
+    }else if(r){
+      var k2=r.dataset.rm,n2=r.dataset.name;
+      idbDel(k2+"|"+n2).then(function(){
+        if(names[k2]===n2){names[k2]="";idbDel("cur|"+k2);loadToken[k2]++;empty(k2);updateSub()}
+        renderFiles();
+      });
+    }
+  };
+
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+  // Floating button: tap to add note, drag to reposition
+  var fab=$("fab"),drag=null;
+  fab.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY,moved:false,l:fab.offsetLeft,t:fab.offsetTop};fab.setPointerCapture(e.pointerId)});
+  fab.addEventListener("pointermove",function(e){
+    if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>8)drag.moved=true;
+    if(drag.moved){fab.style.left=Math.max(0,Math.min(innerWidth-56,drag.l+dx))+"px";fab.style.top=Math.max(0,Math.min(innerHeight-56,drag.t+dy))+"px";fab.style.right="auto";fab.style.bottom="auto"}
+  });
+  fab.addEventListener("pointerup",function(){
+    var m=drag&&drag.moved;drag=null;
+    if(!m)openAdd();
+  });
+
+  function openAdd(){
+    $("paperName").textContent=names.q?"Paper: "+names.q:"Paper: (no question PDF loaded)";
+    $("addSheet").classList.add("on");setTimeout(function(){$("qn").focus()},50);
+  }
+  $("subj").onclick=function(e){
+    var b=e.target.closest("button");if(!b)return;subj=b.dataset.s;
+    this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});
+  };
+  $("save").onclick=function(){
+    var q=$("qn").value.trim(),ch=$("ch").value.trim();
+    if(!q){$("qn").focus();return}
+    notes.push({id:Date.now(),subject:subj,q:q,chapter:ch,paper:names.q||"Unnamed paper"});
+    persist();$("qn").value="";$("ch").value="";
+    $("addSheet").classList.remove("on");
+  };
+
+  var openPaper=null;
+  function renderList(){
+    var h="";
+    if(openPaper===null){
+      var ps=[];
+      notes.forEach(function(n){if(ps.indexOf(n.paper)<0)ps.push(n.paper)});
+      if(names.q&&ps.indexOf(names.q)<0)ps.unshift(names.q);
+      if(!ps.length)h='<p class="empty">Load a questions PDF and save a note. The PDF name will appear here.</p>';
+      ps.forEach(function(p){
+        var c=notes.filter(function(n){return n.paper===p}).length;
+        h+='<button class="paperrow" data-paper="'+esc(p)+'"><span>'+esc(p)+'</span><small>'+c+(c===1?' note':' notes')+' ›</small></button>';
+      });
+      $("list").innerHTML=h;return;
+    }
+    h='<button class="back" data-back>‹ All papers</button><h4 class="ptitle">'+esc(openPaper)+'</h4>';
+    SUBJ.forEach(function(s){
+      var items=notes.filter(function(n){return n.subject===s&&n.paper===openPaper});
+      h+='<div class="group" style="--c:'+COL[s]+'"><h4>'+s+'</h4>';
+      if(!items.length)h+='<p class="empty">Nothing saved yet.</p>';
+      else{h+="<ul>";items.forEach(function(n){
+        h+='<li>Q'+esc(n.q)+(n.chapter?" – "+esc(n.chapter):"")+'<button class="del" data-del="'+n.id+'" title="Delete">✕</button></li>';
+      });h+="</ul>"}
+      h+="</div>";
+    });
+    $("list").innerHTML=h;
+  }
+  $("bkShow").onclick=function(){var t=$("bk");t.value=JSON.stringify(notes);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}$("bkMsg").textContent="Backup code ready. If it was not copied automatically, copy it from the box."};
+  $("bkLoad").onclick=function(){
+    var m;
+    try{
+      var a=JSON.parse($("bk").value);if(!Array.isArray(a))throw 0;
+      var ids={},add=0;notes.forEach(function(n){ids[n.id]=1});
+      a.forEach(function(n){if(n&&SUBJ.indexOf(n.subject)>=0&&n.q&&!ids[n.id]){notes.push(n);ids[n.id]=1;add++}});
+      persist();renderList();m=add+(add===1?" note":" notes")+" restored.";
+    }catch(e){m="That is not a valid backup code."}
+    $("bkMsg").textContent=m;
+  };
+  $("menuBtn").onclick=function(){openPaper=null;renderList();$("menuSheet").classList.add("on")};
+  $("list").onclick=function(e){
+    var pp=e.target.closest("[data-paper]");if(pp){openPaper=pp.dataset.paper;renderList();return}
+    if(e.target.closest("[data-back]")){openPaper=null;renderList();return}
+    var d=e.target.closest("[data-del]");if(!d)return;
+    notes=notes.filter(function(n){return String(n.id)!==d.dataset.del});persist();renderList();
+  };
+})();
+</script>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
+</body>
+</html>
